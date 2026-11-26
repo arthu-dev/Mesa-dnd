@@ -4,7 +4,7 @@ Use dois navegadores (ou uma janela anônima) para mestre e jogador. Marque cada
 
 ## Entrada
 - [ ] Link do mestre e dos jogadores abrem a tela de nome; os dois se veem na barra de baixo.
-- [ ] Link errado mostra "link inválido". Nome repetido mostra "nome já em uso".
+- [ ] Link errado mostra "link inválido". Desligar o Wi-Fi do jogador por 10 segundos e religar: ele volta sozinho.
 
 ## Mapa e grade
 - [ ] Arrastar uma imagem de mapa para a mesa: aparece para os dois.
