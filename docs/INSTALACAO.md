@@ -9,11 +9,13 @@ sudo apt install -y nodejs
 node -v   # deve mostrar v22.x (ou v20+)
 ```
 
-## 2. Copiar a mesa para o servidor
-Copie a pasta do projeto para `/opt/mesa-dnd` (por exemplo com `scp` ou um pendrive) e instale:
+## 2. Baixar a mesa do GitHub
+O repositório é privado, então o git vai pedir login. O jeito mais simples é instalar o GitHub CLI e entrar uma vez:
 ```bash
+sudo apt install -y gh git
+gh auth login            # escolha GitHub.com → HTTPS → entrar pelo navegador
 sudo mkdir -p /opt/mesa-dnd && sudo chown $USER /opt/mesa-dnd
-# copie os arquivos para /opt/mesa-dnd, depois:
+git clone https://github.com/arthu-dev/mesa-dnd /opt/mesa-dnd
 cd /opt/mesa-dnd
 npm ci --omit=dev
 ```
@@ -49,6 +51,15 @@ cloudflared tunnel --url http://localhost:3000
 Ele mostra um endereço `https://alguma-coisa.trycloudflare.com`. Abra a mesa por esse endereço, com a chave do mestre no fim (`https://alguma-coisa.trycloudflare.com/?k=CHAVE_DO_MESTRE`). O painel do mestre já mostra o link certo dos jogadores para copiar. Esse endereço **muda toda vez** que você liga o túnel.
 
 **Jeito fixo (endereço que não muda):** precisa de uma conta grátis na Cloudflare e de um domínio seu cadastrado nela. Siga "Create a tunnel" no painel Zero Trust da Cloudflare, aponte para `http://localhost:3000` e coloque o endereço em `MESA_URL` no arquivo do serviço (passo 4) para o `LINKS.txt` sair certo.
+
+## Atualizar para uma versão nova
+```bash
+cd /opt/mesa-dnd
+git pull
+npm ci --omit=dev
+sudo systemctl restart mesa-dnd
+```
+A mesa e os arquivos enviados (pasta `dados`) não são apagados ao atualizar.
 
 ## Avisos
 - **Arquivos grandes pelo túnel:** a Cloudflare grátis não deixa enviar arquivos maiores que **100 MB** pela internet. Para PDFs ou miniaturas maiores, envie estando na rede de casa (pelo IP do servidor).
