@@ -19,6 +19,17 @@ describe('música transmitida', () => {
     const pk = await got;
     expect(new Uint8Array(pk.d)).toEqual(new Uint8Array([7, 7, 7]));
   });
+  it('nenhum pacote se perde numa rajada (música contínua)', async () => {
+    srv = await start();
+    const dm = await j(srv.url, srv.room.tokens.dm, 'Mestre');
+    const p = await j(srv.url, srv.room.tokens.player, 'Ana');
+    let got = 0; p.on('audio:pacote', () => got++);
+    dm.emit('audio:inicio', CONFIG);
+    await wait(30);
+    for (let i = 0; i < 250; i++) dm.emit('audio:pacote', packet(i % 200));
+    await wait(800);
+    expect(got).toBe(250);
+  });
   it('quem entra no meio recebe a configuração e já ouve', async () => {
     srv = await start();
     const dm = await j(srv.url, srv.room.tokens.dm, 'Mestre');

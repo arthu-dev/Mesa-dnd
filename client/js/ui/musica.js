@@ -1,7 +1,5 @@
 // Música: o mestre transmite o som de uma aba; os jogadores tocam o que chega.
 // Codificação Opus pelo WebCodecs, em pacotes independentes (dá para entrar no meio).
-const LATENCIA = 0.3; // segundos de folga antes de tocar
-const MAX_ATRASO = 1.5; // se acumular mais que isso, pula para o ao vivo
 
 export function montarMusica(net) {
   const painel = document.getElementById('painel-musica');
@@ -24,7 +22,7 @@ function montarMestre(net, painel, estado, api) {
 
   btn.onclick = async () => {
     if (stop) return stop();
-    if (!('AudioEncoder' in window) || !('MediaStreamTrackProcessor' in window)) {
+    if (!('AudioEncoder' in window) || !('AudioWorkletNode' in window)) {
       return net.emit('aviso', 'Para transmitir música, use o Chrome ou o Edge atualizados.');
     }
     let stream;
@@ -42,11 +40,43 @@ function montarMestre(net, painel, estado, api) {
   api.transmitir = async (stream) => {
     const track = stream.getAudioTracks()[0];
     if (!track) return false;
-    const reader = new MediaStreamTrackProcessor({ track }).readable.getReader();
-    let encoder = null, running = true;
+    // Captura pelo AudioWorklet (linha de áudio em tempo real), não pela página:
+    // assim o desenho da mesa 3D não faz o som se perder.
+    const ctx = new AudioContext({ latencyHint: 'interactive', sampleRate: 48000 }); // Opus trabalha em 48 kHz
+    await ctx.audioWorklet.addModule('/js/ui/captura-worklet.js');
+    const source = ctx.createMediaStreamSource(new MediaStream([track]));
+    const node = new AudioWorkletNode(ctx, 'captura', { channelCount: 2, channelCountMode: 'explicit' });
+    const mute = ctx.createGain(); mute.gain.value = 0; // mantém o worklet rodando sem tocar o som de novo
+    source.connect(node).connect(mute).connect(ctx.destination);
+    await ctx.resume();
+
+    let encoder = null, frames = 0;
+    node.port.onmessage = ({ data: planes }) => {
+      const channels = planes.length, n = planes[0].length;
+      if (!encoder) {
+        const config = { codec: 'opus', sampleRate: ctx.sampleRate, numberOfChannels: channels };
+        encoder = new AudioEncoder({
+          output: (chunk) => {
+            const buf = new ArrayBuffer(chunk.byteLength); chunk.copyTo(buf);
+            net.socket.emit('audio:pacote', { d: buf, t: chunk.timestamp, k: chunk.type });
+          },
+          error: (e) => { net.emit('aviso', 'Erro na transmissão: ' + e.message); stop?.(); },
+        });
+        encoder.configure({ ...config, bitrate: 128000 });
+        net.socket.emit('audio:inicio', config);
+      }
+      const data = new Float32Array(channels * n);
+      planes.forEach((p, c) => data.set(p, c * n));
+      const audio = new AudioData({ format: 'f32-planar', sampleRate: ctx.sampleRate, numberOfFrames: n, numberOfChannels: channels, timestamp: Math.round((frames / ctx.sampleRate) * 1e6), data });
+      frames += n;
+      encoder.encode(audio);
+      audio.close();
+    };
+
     stop = () => {
-      running = false; stop = null; api.transmitindo = false;
-      track.stop(); reader.cancel().catch(() => {});
+      stop = null; api.transmitindo = false;
+      node.port.onmessage = null;
+      track.stop(); ctx.close();
       if (encoder?.state === 'configured') encoder.close();
       net.socket.emit('audio:fim');
       btn.textContent = 'Transmitir som'; btn.classList.add('primario'); estado.textContent = 'Sem música agora.';
@@ -55,26 +85,6 @@ function montarMestre(net, painel, estado, api) {
     btn.textContent = 'Parar'; btn.classList.remove('primario');
     estado.textContent = 'Transmitindo… todos estão ouvindo.';
     api.transmitindo = true;
-    (async () => {
-      while (running) {
-        const { value: data, done } = await reader.read().catch(() => ({ done: true }));
-        if (done || !running) { data?.close(); break; }
-        if (!encoder) {
-          const config = { codec: 'opus', sampleRate: data.sampleRate, numberOfChannels: Math.min(2, data.numberOfChannels) };
-          encoder = new AudioEncoder({
-            output: (chunk) => {
-              const buf = new ArrayBuffer(chunk.byteLength); chunk.copyTo(buf);
-              net.socket.emit('audio:pacote', { d: buf, t: chunk.timestamp, k: chunk.type });
-            },
-            error: (e) => { net.emit('aviso', 'Erro na transmissão: ' + e.message); stop?.(); },
-          });
-          encoder.configure({ ...config, bitrate: 128000 });
-          net.socket.emit('audio:inicio', config);
-        }
-        encoder.encode(data);
-        data.close();
-      }
-    })();
     return true;
   };
 }
@@ -89,50 +99,55 @@ function montarOuvinte(net, painel, estado, api) {
   painel.append(liberar, linha);
   estado.textContent = 'Sem música agora.';
 
-  const ctx = new AudioContext({ latencyHint: 'playback' });
+  if (!('AudioDecoder' in window) || !('AudioWorkletNode' in window)) {
+    net.socket.on('audio:inicio', () => { estado.textContent = 'Seu navegador não toca a música da mesa. Use Chrome, Edge ou Firefox atualizados.'; });
+    return;
+  }
+
+  // Tudo do som roda fora da página: decodificação num Worker, reprodução num AudioWorklet.
+  const ctx = new AudioContext({ latencyHint: 'playback', sampleRate: 48000 });
   const gain = ctx.createGain(); gain.connect(ctx.destination);
+  const worker = new Worker('/js/ui/ouvinte-worker.js', { type: 'module' });
+  const pronto = ctx.audioWorklet.addModule('/js/ui/tocador-worklet.js').then(() => {
+    const node = new AudioWorkletNode(ctx, 'tocador', { numberOfInputs: 0, outputChannelCount: [2] });
+    node.connect(gain);
+    const canal = new MessageChannel();
+    node.port.postMessage({ port: canal.port1 }, [canal.port1]);
+    worker.postMessage({ type: 'porta', port: canal.port2 }, [canal.port2]);
+  });
+  const mandar = (m, transfer) => pronto.then(() => worker.postMessage(m, transfer));
+  worker.onmessage = ({ data }) => {
+    if (data.tocados != null) api.tocados = data.tocados;
+    if (data.erro) estado.textContent = 'Erro ao tocar a música.';
+  };
+
   const setVol = () => { api.ganho = Number(vol.value); gain.gain.value = api.ganho; localStorage.setItem('mesa:volume', vol.value); };
   vol.oninput = setVol; setVol();
-  let mudo = false, decoder = null, next = 0;
-  ouvir.onclick = () => { mudo = !mudo; ouvir.textContent = mudo ? 'Voltar a ouvir' : 'Parar de ouvir'; ouvir.classList.toggle('ativo', mudo); };
-  const checkSuspended = () => { liberar.hidden = ctx.state !== 'suspended' || !decoder; };
+  let mudo = false, tocando = false;
+  ouvir.onclick = () => {
+    mudo = !mudo;
+    ouvir.textContent = mudo ? 'Voltar a ouvir' : 'Parar de ouvir'; ouvir.classList.toggle('ativo', mudo);
+    if (mudo) mandar({ type: 'limpar' });
+  };
+  const checkSuspended = () => { liberar.hidden = ctx.state !== 'suspended' || !tocando; };
   liberar.onclick = () => ctx.resume().then(checkSuspended);
   ctx.onstatechange = checkSuspended;
 
-  const tocar = (data) => {
-    if (mudo) { data.close(); return; }
-    const buf = ctx.createBuffer(data.numberOfChannels, data.numberOfFrames, data.sampleRate);
-    for (let c = 0; c < data.numberOfChannels; c++) {
-      const arr = new Float32Array(data.numberOfFrames);
-      data.copyTo(arr, { planeIndex: c, format: 'f32-planar' });
-      buf.copyToChannel(arr, c);
-    }
-    data.close();
-    const now = ctx.currentTime;
-    if (next < now + 0.05 || next > now + MAX_ATRASO) next = now + LATENCIA;
-    const src = ctx.createBufferSource(); src.buffer = buf; src.connect(gain); src.start(next);
-    next += buf.duration;
-    api.tocados++;
-  };
-
   const iniciar = (config) => {
-    if (!('AudioDecoder' in window)) { estado.textContent = 'Seu navegador não toca a música da mesa. Use Chrome, Edge ou Firefox atualizados.'; return; }
-    if (decoder?.state === 'configured') decoder.close();
-    decoder = new AudioDecoder({ output: tocar, error: () => { estado.textContent = 'Erro ao tocar a música.'; } });
-    decoder.configure(config);
-    next = 0;
+    tocando = true;
+    mandar({ type: 'config', config });
     estado.textContent = 'Tocando a música do mestre.';
     checkSuspended();
   };
   net.socket.on('audio:inicio', iniciar);
   if (net.audioConfig) iniciar(net.audioConfig);
   net.socket.on('audio:pacote', (p) => {
-    if (!decoder || decoder.state !== 'configured' || mudo) return;
-    try { decoder.decode(new EncodedAudioChunk({ type: p.k, timestamp: p.t, data: p.d })); } catch { /* pacote ruim: ignora */ }
+    if (!tocando || mudo) return;
+    mandar({ type: 'pacote', d: p.d, t: p.t, k: p.k }, [p.d]);
   });
   net.socket.on('audio:fim', () => {
-    if (decoder?.state === 'configured') decoder.close();
-    decoder = null; liberar.hidden = true;
+    tocando = false; liberar.hidden = true;
+    mandar({ type: 'fim' });
     estado.textContent = 'Sem música agora.';
   });
 }

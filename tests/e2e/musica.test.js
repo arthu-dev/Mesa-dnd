@@ -30,6 +30,12 @@ describe('música', () => {
     expect(await dm.textContent('#estado-musica')).toContain('Transmitindo');
     expect(await ana.textContent('#estado-musica')).toContain('Tocando');
   });
+  it('com a mesa 3D desenhando, o mestre não perde som (~50 pacotes por segundo)', async () => {
+    const before = await ana.evaluate(() => window.__mesa.musica.tocados);
+    await ana.waitForTimeout(3000);
+    const played = (await ana.evaluate(() => window.__mesa.musica.tocados)) - before;
+    expect(played).toBeGreaterThan(120); // 3 s de pacotes de 20 ms = 150
+  });
   it('quem entra no meio também ouve', async () => {
     const beto = await t.open(t.srv.room.tokens.player, 'Beto');
     await until(beto, () => window.__mesa.musica.tocados > 20);

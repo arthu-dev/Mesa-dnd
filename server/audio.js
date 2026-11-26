@@ -28,7 +28,7 @@ export function installAudio(ctx) {
       if (!isDm() || !live || live.from !== socket.id) return;
       if (!p || !(p.d instanceof Buffer || p.d instanceof ArrayBuffer) || p.d.byteLength > MAX_PACKET) return;
       if (typeof p.t !== 'number' || (p.k !== 'key' && p.k !== 'delta')) return;
-      socket.broadcast.volatile.emit('audio:pacote', { d: p.d, t: p.t, k: p.k });
+      socket.broadcast.emit('audio:pacote', { d: p.d, t: p.t, k: p.k });
     });
     socket.on('audio:fim', () => end(socket));
     socket.on('disconnect', () => end(socket));
