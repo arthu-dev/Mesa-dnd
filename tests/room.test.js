@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { createRoom, applyAction } from '../server/room.js';
+import { createRoom, applyAction, assignColor, DM_COLOR, PALETTE } from '../server/room.js';
 import { viewFor, canSeeDoc } from '../server/visibility.js';
 
 const dm = { name: 'Mestre', role: 'dm' };
@@ -104,5 +104,29 @@ describe('visibilidade', () => {
   it('chaves nunca vão para o jogador', () => {
     expect(viewFor(room, ana).tokens).toBeUndefined();
     expect(JSON.stringify(viewFor(room, ana))).not.toContain(room.tokens.dm);
+  });
+});
+
+describe('cores', () => {
+  it('mestre é sempre dourado', () => {
+    expect(assignColor(room, dm)).toBe('#e0a84f');
+    expect(DM_COLOR).toBe('#e0a84f');
+  });
+  it('jogadores recebem as cores da paleta em ordem e mantêm a sua', () => {
+    expect(assignColor(room, ana)).toBe(PALETTE[0]);
+    expect(assignColor(room, beto)).toBe(PALETTE[1]);
+    expect(assignColor(room, ana)).toBe(PALETTE[0]);
+    expect(PALETTE).toEqual(['#4f8fe0', '#5fc27a', '#9b6fe0', '#e0605a', '#4fc7c7', '#e07bb8', '#e0904f', '#a8d24f']);
+  });
+  it('nono jogador recomeça a paleta', () => {
+    for (let i = 0; i < 8; i++) assignColor(room, { name: 'P' + i, role: 'player' });
+    expect(assignColor(room, { name: 'Nono', role: 'player' })).toBe(PALETTE[0]);
+  });
+  it('o estado leva as cores', () => {
+    assignColor(room, ana);
+    expect(viewFor(room, beto).colors).toEqual({ Ana: PALETTE[0] });
+  });
+  it('miniatura pode ser uma imagem', () => {
+    expect(applyAction(room, ana, { type: 'mini.add', name: 'Retrato', file: 'r.png', format: 'imagem', col: 0, row: 0 }).ok).toBe(true);
   });
 });

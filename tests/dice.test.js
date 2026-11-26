@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { rollDice } from '../server/dice.js';
+import { rollDice } from '../shared/dice.js';
 
 // rng that returns values producing the given die faces in order (for dX: face = floor(r*X)+1)
 const rngFor = (sides, faces) => { let i = 0; return () => (faces[i++] - 1 + 0.5) / sides; };

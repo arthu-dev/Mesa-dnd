@@ -1,6 +1,17 @@
 import { randomUUID, randomBytes } from 'node:crypto';
-import { rollDice } from './dice.js';
+import { rollDice } from '../shared/dice.js';
 import { SIZE_SQUARES } from '../shared/grid.js';
+
+export const DM_COLOR = '#e0a84f';
+export const PALETTE = ['#4f8fe0', '#5fc27a', '#9b6fe0', '#e0605a', '#4fc7c7', '#e07bb8', '#e0904f', '#a8d24f'];
+
+// Cor fixa de cada pessoa (guardada na mesa para não mudar entre sessões).
+export function assignColor(room, user) {
+  if (user.role === 'dm') return DM_COLOR;
+  room.colors ??= {};
+  if (!room.colors[user.name]) room.colors[user.name] = PALETTE[Object.keys(room.colors).length % PALETTE.length];
+  return room.colors[user.name];
+}
 
 export const newToken = () => randomBytes(24).toString('base64url');
 const NO = { ok: false, error: 'sem permissão' };
@@ -10,7 +21,7 @@ const str = (s, max = 200) => typeof s === 'string' && s.length > 0 && s.length 
 const DEFAULT_GRID = { cellSize: 1, offsetX: 0, offsetZ: 0, color: '#000000', opacity: 0.5, visible: true };
 
 export function createRoom() {
-  return { maps: [], activeMapId: null, minis: [], docs: [], diceLog: [], tokens: { dm: newToken(), player: newToken() } };
+  return { maps: [], activeMapId: null, minis: [], docs: [], diceLog: [], colors: {}, tokens: { dm: newToken(), player: newToken() } };
 }
 
 function validGridPatch(p) {
@@ -86,7 +97,7 @@ export function applyAction(room, user, a) {
       return { ok: true };
     }
     case 'mini.add': {
-      if (!str(a.name, 60) || !str(a.file) || !['glb', 'gltf', 'stl'].includes(a.format) || !isInt(a.col) || !isInt(a.row))
+      if (!str(a.name, 60) || !str(a.file) || !['glb', 'gltf', 'stl', 'imagem'].includes(a.format) || !isInt(a.col) || !isInt(a.row))
         return { ok: false, error: 'miniatura inválida' };
       const mapId = a.mapId ?? room.activeMapId;
       if (!map(mapId)) return { ok: false, error: 'sem mapa ativo' };

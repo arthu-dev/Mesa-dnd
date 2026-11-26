@@ -65,5 +65,6 @@ describe('envio de arquivos', () => {
     expect((await upload(srv.url, 'mini', s, Buffer.from('{"asset":{"version":"2.0"}}'), 'a.gltf')).status).toBe(200);
     expect((await upload(srv.url, 'mini', s, Buffer.from('solid x'), 'a.stl')).status).toBe(200);
     expect((await upload(srv.url, 'mini', s, PNG, 'a.obj')).status).toBe(400);
+    expect((await upload(srv.url, 'mini', s, PNG, 'retrato.png')).status).toBe(200);
   });
 });

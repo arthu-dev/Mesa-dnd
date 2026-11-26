@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
 import { config } from './config.js';
 import { loadRoom, createSaver } from './store.js';
-import { applyAction, newToken } from './room.js';
+import { applyAction, newToken, assignColor } from './room.js';
 import { viewFor } from './visibility.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -65,6 +65,7 @@ export async function startServer({ dataDir = config.dataDir, port = config.port
   io.on('connection', (socket) => {
     const user = socket.data.user;
     ctx.people.set(socket.id, user);
+    if (user.role === 'player' && !room.colors?.[user.name]) { assignColor(room, user); saver.schedule(); broadcastState(); }
     socket.emit('estado', viewFor(room, user));
     io.emit('pessoas', pessoas());
 

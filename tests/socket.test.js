@@ -12,6 +12,7 @@ describe('servidor', () => {
     const p = await j(srv.url, srv.room.tokens.player, 'Ana');
     expect(dm.lastState.me).toEqual({ name: 'Mestre', role: 'dm' });
     expect(p.lastState.me).toEqual({ name: 'Ana', role: 'player' });
+    expect(p.lastState.colors.Ana).toBe('#4f8fe0');
   });
   it('chave errada é recusada', async () => {
     srv = await start();

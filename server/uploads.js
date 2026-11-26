@@ -7,7 +7,7 @@ import { canSeeDoc } from './visibility.js';
 const MB = 1024 * 1024;
 const TYPES = {
   mapa: { max: 50 * MB, label: '50 MB', exts: ['.png', '.jpg', '.jpeg', '.webp'] },
-  mini: { max: 100 * MB, label: '100 MB', exts: ['.glb', '.gltf', '.stl'] },
+  mini: { max: 100 * MB, label: '100 MB', exts: ['.glb', '.gltf', '.stl', '.png', '.jpg', '.jpeg', '.webp'] },
   pdf: { max: 200 * MB, label: '200 MB', exts: ['.pdf'] },
 };
 
