@@ -1,10 +1,10 @@
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join as pjoin } from 'node:path';
 import { io } from 'socket.io-client';
 import { startServer } from '../server/index.js';
 
-export const tmpDir = () => mkdtempSync(join(tmpdir(), 'mesa-'));
+export const tmpDir = () => mkdtempSync(pjoin(tmpdir(), 'mesa-'));
 export const start = (dataDir = tmpDir()) => startServer({ dataDir, port: 0, quiet: true });
 
 // Conecta e espera o primeiro "estado" (ou o erro de conexão).
