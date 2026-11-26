@@ -1,1 +1,48 @@
-<!doctype html><title>Mesa</title>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mesa de D&amp;D</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Cpolygon points=%2716,2 30,10 30,22 16,30 2,22 2,10%27 fill=%27%23e0a84f%27/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "/vendor/three/build/three.module.js",
+      "three/addons/": "/vendor/three/examples/jsm/",
+      "pdfjs": "/vendor/pdfjs/build/pdf.mjs",
+      "socket.io-client": "/socket.io/socket.io.esm.min.js",
+      "/shared/": "/shared/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <section id="entrada" class="entrada">
+    <form id="form-entrada" class="cartao">
+      <h1>Mesa de D&amp;D</h1>
+      <label for="nome">Seu nome</label>
+      <input id="nome" maxlength="40" autocomplete="nickname" required>
+      <button id="entrar" type="submit">Entrar na mesa</button>
+      <p id="erro-entrada" class="erro" role="alert"></p>
+    </form>
+  </section>
+
+  <div id="app" hidden>
+    <main id="mesa" aria-label="Mesa"></main>
+    <aside id="lado">
+      <section id="painel-mestre" class="painel" hidden></section>
+      <section id="painel-dados" class="painel"><h2>Dados</h2></section>
+      <section id="painel-musica" class="painel"><h2>Música</h2></section>
+      <section id="painel-docs" class="painel"><h2>Documentos</h2></section>
+    </aside>
+    <footer id="barra">
+      <div id="pessoas"></div>
+      <div id="botoes-barra"></div>
+    </footer>
+    <div id="aviso" role="status" hidden></div>
+  </div>
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>
