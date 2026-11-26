@@ -11,6 +11,7 @@ export const start = (dataDir = tmpDir()) => startServer({ dataDir, port: 0, qui
 export function join(url, token, name) {
   return new Promise((resolve, reject) => {
     const s = io(url, { auth: { token, name }, transports: ['websocket'], reconnection: false, forceNew: true });
+    s.on('sessao', (v) => { s.sessao = v; });
     s.on('estado', (st) => { s.lastState = st; if (!s.ready) { s.ready = true; resolve(s); } });
     s.on('connect_error', (e) => { s.close(); reject(e); });
   });

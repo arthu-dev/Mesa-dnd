@@ -1,2 +1,5 @@
 // Partes extras do servidor (uploads, áudio) se registram aqui.
-export async function installPlugins(ctx) {}
+import { installUploads } from './uploads.js';
+export async function installPlugins(ctx) {
+  installUploads(ctx);
+}
