@@ -34,6 +34,7 @@ export async function startServer({ dataDir = config.dataDir, port = config.port
     saver.flush();
     for (const [id, u] of ctx.people) if (u.role === 'player') io.sockets.sockets.get(id)?.disconnect(true);
     writeLinks();
+    broadcastState();
     res.json({ link: link(room.tokens.player) });
   });
 

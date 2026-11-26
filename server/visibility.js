@@ -12,5 +12,6 @@ export function viewFor(room, user) {
     minis: isDm ? room.minis : room.minis.filter((m) => !m.hidden),
     docs: room.docs.filter((d) => canSeeDoc(d, user)),
     diceLog: isDm ? room.diceLog : room.diceLog.filter((r) => !r.secret),
+    ...(isDm ? { playerToken: room.tokens.player } : {}),
   });
 }

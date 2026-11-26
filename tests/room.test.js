@@ -96,6 +96,11 @@ describe('visibilidade', () => {
     expect(canSeeDoc(doc, { name: 'Caio', role: 'player' })).toBe(false);
     expect(viewFor(room, { name: 'Caio', role: 'player' }).docs).toHaveLength(0);
   });
+  it('mestre recebe a chave dos jogadores (para copiar o link), nunca a dele', () => {
+    const v = viewFor(room, dm);
+    expect(v.playerToken).toBe(room.tokens.player);
+    expect(JSON.stringify(v)).not.toContain(room.tokens.dm);
+  });
   it('chaves nunca vão para o jogador', () => {
     expect(viewFor(room, ana).tokens).toBeUndefined();
     expect(JSON.stringify(viewFor(room, ana))).not.toContain(room.tokens.dm);

@@ -8,6 +8,8 @@ import { montarPainelMini } from './ui/painel-mini.js';
 import { montarDados } from './ui/dados.js';
 import { montarMusica } from './ui/musica.js';
 import { montarDocumentos } from './ui/documentos.js';
+import { montarMestre } from './ui/mestre.js';
+import { montarSoltar } from './ui/soltar.js';
 
 const net = await entrar();
 const cena = createScene(document.getElementById('mesa'));
@@ -21,6 +23,8 @@ montarBarra(net, cena);
 montarDados(net);
 montarMusica(net);
 montarDocumentos(net);
+montarMestre(net, cena);
+montarSoltar(net, cena);
 
 const activeMap = () => net.state.maps.find((m) => m.id === net.state.activeMapId) ?? null;
 const syncTable = () => {
