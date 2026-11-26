@@ -61,7 +61,8 @@ Uma mesa virtual 3D no navegador para o mestre jogar D&D 5e com 2 a 5 amigos, ca
 
 ## 7. Como funciona (decidido)
 ### Entrada e papéis
-- O mestre cria a mesa e recebe dois links: o **link do mestre** (com uma chave secreta longa) e o **link dos jogadores**.
+- Um servidor = uma mesa (a campanha). Na primeira vez que o servidor liga, ele cria a mesa e mostra os dois links no terminal e num arquivo de texto; o mestre pode gerar uma chave nova se o link vazar.
+- O mestre recebe dois links: o **link do mestre** (com uma chave secreta longa) e o **link dos jogadores**.
 - Cada pessoa entra digitando um nome. O nome fica lembrado no navegador.
 - **Mestre:** faz tudo. **Jogador:** move só as próprias miniaturas, rola dados, envia PDFs e miniaturas, vê só o que é visível para ele.
 - O servidor é quem decide: toda ação é checada no servidor, não só escondida na tela. Coisa escondida **não é enviada** para os jogadores.
@@ -69,14 +70,14 @@ Uma mesa virtual 3D no navegador para o mestre jogar D&D 5e com 2 a 5 amigos, ca
 ### Mesa 3D e mapas
 - Uma cena 3D (Three.js). O mapa ativo é um plano com a imagem; a câmera gira em volta e aproxima. Um botão alterna para vista de cima.
 - O mestre arrasta uma imagem (png, jpg, webp) para a mesa → ela entra na biblioteca de mapas e pode virar o mapa ativo. Trocar o mapa ativo troca para todos.
-- **Grade:** quadrada, por cima da imagem. O mestre ajusta tamanho do quadrado, posição (deslocamento), cor e transparência, e pode desligar. Cada quadrado vale **1,5 m** (regra padrão do Livro do Jogador; diagonal também conta 1,5 m).
+- **Grade:** quadrada, por cima da imagem. O mestre ajusta tamanho do quadrado, posição (deslocamento), cor e transparência, e pode desligar. A grade fica salva junto com cada mapa. Cada quadrado vale **1,5 m** (regra padrão do Livro do Jogador; diagonal também conta 1,5 m).
 
 ### Miniaturas
 - Formatos: **.glb** e **.gltf** (arquivo único com tudo embutido) e **.stl** (sem cor: o mestre escolhe uma cor sólida).
 - Ao entrar, a miniatura é ajustada automaticamente para caber num quadrado. O mestre escolhe o tamanho de D&D: Pequeno/Médio (1×1), Grande (2×2), Enorme (3×3), Imenso (4×4).
 - Ao arrastar: encaixa no centro do quadrado e mostra a distância em metros a partir de onde saiu.
 - O mestre define o dono de cada miniatura (qual jogador pode mover).
-- Mestre: esconder/revelar, travar, apagar, girar.
+- O dono pode girar a própria miniatura. O mestre pode esconder/revelar, travar, apagar e girar qualquer uma.
 
 ### Controles do mestre
 - Esconder e revelar miniaturas.
@@ -86,7 +87,7 @@ Uma mesa virtual 3D no navegador para o mestre jogar D&D 5e com 2 a 5 amigos, ca
 
 ### Dados
 - Botões d4, d6, d8, d10, d12, d20, d100 e um campo de texto com notação: `2d6+3`, `1d20-1`, `4d6`, e vantagem/desvantagem com botões que rolam 2d20 e pegam o maior/menor.
-- **O servidor rola** (ninguém trapaceia pelo navegador).
+- **O servidor rola** (ninguém trapaceia pelo navegador). Limite de 100 dados por rolagem; texto inválido mostra um aviso em vez de rolar.
 - Histórico visível para todos: quem rolou, o quê, cada dado e o total.
 - Rolagem secreta do mestre: aparece só para o mestre.
 
@@ -126,3 +127,6 @@ Uma mesa virtual 3D no navegador para o mestre jogar D&D 5e com 2 a 5 amigos, ca
 - Só navegador de computador na v1.
 - A música vai pelo servidor (não direto entre navegadores) para funcionar pelo túnel.
 - Fase 2 na ordem acima.
+- Um servidor guarda uma mesa só; os links aparecem no terminal quando ele liga.
+- A grade é salva por mapa; o dono gira a própria miniatura.
+- Máximo de 100 dados por rolagem.
