@@ -6,6 +6,7 @@ import { createGridLayer } from './mesa/grade.js';
 import { createMiniLayer } from './mesa/minis.js';
 import { montarPainelMini } from './ui/painel-mini.js';
 import { montarDados } from './ui/dados.js';
+import { montarMusica } from './ui/musica.js';
 
 const net = await entrar();
 const cena = createScene(document.getElementById('mesa'));
@@ -17,6 +18,7 @@ const minis = createMiniLayer(cena, net);
 
 montarBarra(net, cena);
 montarDados(net);
+montarMusica(net);
 
 const activeMap = () => net.state.maps.find((m) => m.id === net.state.activeMapId) ?? null;
 const syncTable = () => {

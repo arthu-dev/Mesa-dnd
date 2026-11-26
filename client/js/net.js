@@ -31,6 +31,9 @@ export function connect(token, name) {
     });
     socket.on('pessoas', (p) => { net.people = p; net.emit('pessoas', p); });
     socket.on('foco', (f) => net.emit('foco', f));
+    // Guarda se tem música tocando, para quem montar o painel depois de conectar.
+    socket.on('audio:inicio', (c) => { net.audioConfig = c; });
+    socket.on('audio:fim', () => { net.audioConfig = null; });
     socket.on('connect_error', (e) => {
       if (first) { socket.close(); reject(e); } else net.emit('aviso', 'Reconectando…');
     });
