@@ -40,3 +40,12 @@ h2 { margin: 0 0 8px; font-size: 13px; letter-spacing: .08em; text-transform: up
 .historico li { background: var(--painel-2); border-radius: 8px; padding: 6px 10px; }
 .historico .linha { justify-content: space-between; }
 .historico .total { font-size: 20px; color: var(--destaque); }
+.lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.lista li { display: flex; align-items: center; gap: 6px; background: var(--painel-2); border-radius: 8px; padding: 6px 8px; }
+.lista li > span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.janela { position: fixed; left: 80px; top: 60px; width: 560px; height: 70vh; min-width: 280px; min-height: 200px; resize: both; overflow: hidden; display: flex; flex-direction: column; background: var(--painel); border: 1px solid var(--borda); border-radius: 10px; box-shadow: 0 12px 40px #0009; }
+.janela-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; background: var(--painel-2); cursor: move; user-select: none; }
+.janela-corpo { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.janela-barra { padding: 6px 10px; }
+.pdf-area { flex: 1; overflow: auto; padding: 8px; background: #0e0c12; }
+.pdf-area canvas { display: block; margin: 0 auto; background: white; }
