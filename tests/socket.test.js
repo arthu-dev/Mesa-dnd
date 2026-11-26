@@ -17,10 +17,18 @@ describe('servidor', () => {
     srv = await start();
     await expect(join(srv.url, 'errada', 'Ana')).rejects.toThrow(/link inválido/);
   });
-  it('nome repetido é recusado', async () => {
+  it('mesmo nome com o link de jogador assume a vaga (volta depois de cair)', async () => {
     srv = await start();
-    await j(srv.url, srv.room.tokens.player, 'Ana');
-    await expect(join(srv.url, srv.room.tokens.player, 'ana')).rejects.toThrow(/nome já em uso/);
+    const old = await j(srv.url, srv.room.tokens.player, 'Ana');
+    const dc = new Promise((r) => old.once('disconnect', r));
+    const again = await j(srv.url, srv.room.tokens.player, 'ana');
+    await dc;
+    expect(again.lastState.me.name).toBe('ana');
+  });
+  it('jogador não pode usar o nome do mestre', async () => {
+    srv = await start();
+    await j(srv.url, srv.room.tokens.dm, 'Mestre');
+    await expect(join(srv.url, srv.room.tokens.player, 'mestre')).rejects.toThrow(/nome já em uso/);
   });
   it('sétima pessoa é recusada', async () => {
     srv = await start();

@@ -50,7 +50,13 @@ export async function startServer({ dataDir = config.dataDir, port = config.port
     if (!role) return next(new Error('link inválido'));
     const clean = typeof name === 'string' ? name.trim().replace(/\s+/g, ' ') : '';
     if (clean.length < 1 || clean.length > 40) return next(new Error('digite um nome de até 40 letras'));
-    if ([...ctx.people.values()].some((u) => u.name.toLowerCase() === clean.toLowerCase())) return next(new Error('nome já em uso'));
+    const same = [...ctx.people].find(([, u]) => u.name.toLowerCase() === clean.toLowerCase());
+    if (same) {
+      // Mesmo nome e mesmo papel: é a mesma pessoa voltando (a conexão antiga caiu).
+      if (same[1].role !== role) return next(new Error('nome já em uso'));
+      ctx.people.delete(same[0]);
+      io.sockets.sockets.get(same[0])?.disconnect(true);
+    }
     if (ctx.people.size >= config.maxPeople) return next(new Error('mesa cheia'));
     socket.data.user = { name: clean, role };
     next();
