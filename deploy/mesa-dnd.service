@@ -1,0 +1,16 @@
+[Unit]
+Description=Mesa de D&D
+After=network.target
+
+[Service]
+Type=simple
+User=SEU_USUARIO
+WorkingDirectory=/opt/mesa-dnd
+Environment=PORT=3000
+Environment=MESA_DADOS=/opt/mesa-dnd/dados
+# Environment=MESA_URL=https://mesa.seudominio.com
+ExecStart=/usr/bin/node server/index.js
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
