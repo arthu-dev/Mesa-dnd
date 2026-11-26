@@ -1,3 +1,5 @@
+import { personColor } from '../cores.js';
+
 // Barra de baixo: quem está na mesa, vista de cima e avisos.
 export function montarBarra(net, cena) {
   const el = document.getElementById('pessoas');
@@ -5,13 +7,15 @@ export function montarBarra(net, cena) {
     el.replaceChildren(...list.map((p) => {
       const span = document.createElement('span');
       span.className = 'pessoa' + (p.role === 'dm' ? ' mestre' : '');
-      span.textContent = p.name;
+      const dot = document.createElement('i'); dot.className = 'cor'; dot.style.background = personColor(net.state, p);
+      span.append(dot, p.name);
       if (p.role === 'dm') { const s = document.createElement('small'); s.textContent = 'mestre'; span.append(s); }
       return span;
     }));
   };
   render(net.people);
   net.on('pessoas', render);
+  net.on('mudou', () => render(net.people));
 
   const botoes = document.getElementById('botoes-barra');
   const cima = document.createElement('button');

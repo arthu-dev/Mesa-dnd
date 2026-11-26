@@ -1,6 +1,7 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 import { snapToCell, cellCenter, distanceMeters, SIZE_SQUARES } from '/shared/grid.js';
+import { ownerColor } from '../cores.js';
 
 // Miniaturas 3D: carregar, posicionar na grade, arrastar e selecionar.
 export function createMiniLayer(cena, net) {
@@ -81,9 +82,10 @@ export function createMiniLayer(cena, net) {
       if (entry.model) entry.group.remove(entry.model);
       const fp = squares(m) * (g?.cellSize ?? 1);
       entry.model = normalize(model, fp);
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(fp * 0.46, fp * 0.48, 0.04, 32), new THREE.MeshStandardMaterial({ color: '#1d1a22' }));
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(fp * 0.46, fp * 0.48, 0.04, 32), new THREE.MeshStandardMaterial({ color: ownerColor(net.state, entry.mini), roughness: 0.5 }));
       base.position.y = 0.02;
       entry.model.add(base);
+      entry.base = base;
       entry.group.add(entry.model);
       entry.loaded = true;
       setGhost(entry, m.hidden);
@@ -100,7 +102,7 @@ export function createMiniLayer(cena, net) {
       e.mini = m;
       if (!(dragging && dragging.id === m.id)) place(e);
       build(e);
-      if (e.loaded) setGhost(e, m.hidden);
+      if (e.loaded) { setGhost(e, m.hidden); e.base?.material.color.set(ownerColor(net.state, m)); }
     }
     if (selected) cena.onSelect?.(minis.get(selected)?.mini ?? null);
   }
