@@ -13,7 +13,8 @@ export function montarSoltar(net, cena) {
     for (const file of e.dataTransfer.files) {
       const ext = EXT(file.name);
       if (['png', 'jpg', 'jpeg', 'webp'].includes(ext)) {
-        if (net.isDm) await enviarMapa(net, file); else net.emit('aviso', 'Só o mestre envia mapas.');
+        // Mestre: imagem solta na mesa vira mapa. Jogador: vira ficha dele.
+        if (net.isDm) await enviarMapa(net, file); else await adicionarMini(net, cena, file, e);
       } else if (['glb', 'gltf', 'stl'].includes(ext)) {
         await adicionarMini(net, cena, file, e);
       } else if (ext === 'pdf') {
@@ -22,8 +23,8 @@ export function montarSoltar(net, cena) {
     }
   });
 
-  const input = Object.assign(document.createElement('input'), { type: 'file', accept: '.glb,.gltf,.stl', hidden: true, id: 'enviar-mini' });
-  const btn = Object.assign(document.createElement('button'), { textContent: 'Adicionar miniatura', title: 'Ou arraste o arquivo .glb, .gltf ou .stl para a mesa' });
+  const input = Object.assign(document.createElement('input'), { type: 'file', accept: '.glb,.gltf,.stl,.png,.jpg,.jpeg,.webp', hidden: true, id: 'enviar-mini' });
+  const btn = Object.assign(document.createElement('button'), { textContent: 'Adicionar miniatura', title: 'Modelo 3D (.glb, .gltf, .stl) ou imagem (ficha redonda). Também dá para arrastar para a mesa.' });
   btn.onclick = () => input.click();
   input.onchange = () => { adicionarMini(net, cena, input.files[0]); input.value = ''; };
   document.getElementById('botoes-barra').prepend(btn, input);
@@ -38,7 +39,7 @@ async function adicionarMini(net, cena, file, ev) {
   if (p) cell = snapToCell(p.x, p.z, map.grid);
   try {
     const up = await net.upload('mini', file);
-    const r = await net.send({ type: 'mini.add', name: up.name, file: up.file, format: EXT(up.file), col: cell.col, row: cell.row });
+    const r = await net.send({ type: 'mini.add', name: up.name, file: up.file, format: ['png', 'jpg', 'jpeg', 'webp'].includes(EXT(up.file)) ? 'imagem' : EXT(up.file), col: cell.col, row: cell.row });
     if (!r.ok) net.emit('aviso', r.error);
   } catch (e) { net.emit('aviso', e.message); }
 }

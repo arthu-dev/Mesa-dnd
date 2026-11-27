@@ -44,3 +44,17 @@ const SCREEN = `async ([col, row]) => {
   return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
 }`;
 export const screenOfCell = (page, col, row) => page.evaluate(`(${SCREEN})(${JSON.stringify([col, row])})`);
+
+// Envia uma imagem (w×h, metade esquerda vermelha) como ficha de miniatura.
+export function addImageMini(page, w, h, extra = {}) {
+  return page.evaluate(async ([w, h, extra]) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); g.fillStyle = '#c33'; g.fillRect(0, 0, w / 2, h); g.fillStyle = '#33c'; g.fillRect(w / 2, 0, w / 2, h);
+    const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+    const { net } = window.__mesa;
+    const up = await net.upload('mini', new File([blob], 'retrato.png', { type: 'image/png' }));
+    const before = new Set(net.state.minis.map((m) => m.id));
+    const r = await net.send({ type: 'mini.add', name: extra.name ?? 'Retrato', file: up.file, format: 'imagem', col: extra.col ?? 0, row: extra.row ?? 0, hidden: extra.hidden });
+    return { ...r, id: net.state.minis.find((m) => !before.has(m.id))?.id };
+  }, [w, h, extra]);
+}

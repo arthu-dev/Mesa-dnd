@@ -38,6 +38,39 @@ export function createMiniLayer(cena, net) {
     return cache.get(key).then((o) => o.clone(true));
   }
 
+  const texLoader = new THREE.TextureLoader();
+  const texCache = new Map();
+  function loadTexture(m) {
+    if (!texCache.has(m.file)) {
+      const p = texLoader.loadAsync(net.fileUrl(m.file));
+      p.catch(() => texCache.delete(m.file));
+      texCache.set(m.file, p);
+    }
+    return texCache.get(m.file);
+  }
+
+  // Ficha de imagem: moeda deitada no tabuleiro, retrato recortado em círculo, borda na cor do dono.
+  function buildToken(source, fp, color) {
+    const tex = source.clone();
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const { width, height } = source.image;
+    const aspect = width / height;
+    if (aspect > 1) { tex.repeat.set(1 / aspect, 1); tex.offset.set((1 - 1 / aspect) / 2, 0); }
+    else { tex.repeat.set(1, aspect); tex.offset.set(0, (1 - aspect) / 2); }
+    tex.needsUpdate = true;
+    const group = new THREE.Group();
+    const coin = new THREE.Mesh(new THREE.CylinderGeometry(fp * 0.48, fp * 0.48, 0.03, 48), new THREE.MeshStandardMaterial({ color: '#1d1a22' }));
+    coin.position.y = 0.015;
+    const face = new THREE.Mesh(new THREE.CircleGeometry(fp * 0.45, 48), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 }));
+    face.rotation.x = -Math.PI / 2; face.position.y = 0.032;
+    const ring = new THREE.Mesh(new THREE.RingGeometry(fp * 0.42, fp * 0.48, 48), new THREE.MeshStandardMaterial({ color, roughness: 0.4, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.034;
+    group.add(coin, face, ring);
+    group.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
+    coin.castShadow = true;
+    return { group, ring, texture: tex };
+  }
+
   // Encaixa o modelo: base no chão, centralizado, do tamanho do quadrado.
   function normalize(model, footprint) {
     const wrap = new THREE.Group();
@@ -77,6 +110,19 @@ export function createMiniLayer(cena, net) {
     const key = [m.file, m.size, m.color, g?.cellSize].join('|');
     if (entry.key === key) return;
     entry.key = key;
+    if (m.format === 'imagem') {
+      loadTexture(m).then((tex) => {
+        if (entry.key !== key || !minis.has(m.id)) return;
+        if (entry.model) entry.group.remove(entry.model);
+        const fp = squares(m) * (g?.cellSize ?? 1);
+        const tok = buildToken(tex, fp, ownerColor(net.state, m));
+        entry.model = tok.group; entry.base = tok.ring; entry.texture = tok.texture;
+        entry.group.add(entry.model);
+        entry.loaded = true;
+        setGhost(entry, m.hidden);
+      }).catch(() => net.emit('aviso', `Não consegui abrir a imagem "${m.name}".`));
+      return;
+    }
     loadModel(m).then((model) => {
       if (entry.key !== key || !minis.has(m.id)) return;
       if (entry.model) entry.group.remove(entry.model);
