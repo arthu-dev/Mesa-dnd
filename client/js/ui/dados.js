@@ -1,3 +1,5 @@
+import { rollDice } from '/shared/dice.js';
+import { ler, gravar } from '../guardar.js';
 // Painel de dados: botões, campo de texto, vantagem/desvantagem e histórico.
 const NOMES = { '2d20kh1': 'vantagem', '2d20kl1': 'desvantagem' };
 
@@ -10,6 +12,10 @@ export function montarDados(net) {
     botoes.append(b);
   }
   const form = document.createElement('form'); form.className = 'linha';
+  const nomeRol = document.createElement('input'); nomeRol.id = 'nome-rolagem'; nomeRol.placeholder = 'nome (ex.: Ataque)'; nomeRol.style.flex = '1';
+  const salvar = document.createElement('button'); salvar.id = 'salvar-rolagem'; salvar.type = 'button'; salvar.textContent = 'Salvar';
+  const linhaSalvar = document.createElement('div'); linhaSalvar.className = 'linha'; linhaSalvar.append(nomeRol, salvar);
+  const salvasEl = document.createElement('div'); salvasEl.id = 'rolagens-salvas'; salvasEl.className = 'linha';
   const input = document.createElement('input'); input.id = 'expr-dados'; input.placeholder = 'ex.: 2d6+3'; input.style.flex = '1';
   const ir = document.createElement('button'); ir.type = 'submit'; ir.textContent = 'Rolar';
   form.append(input, ir);
@@ -27,7 +33,31 @@ export function montarDados(net) {
   }
   const erro = document.createElement('p'); erro.id = 'erro-dados'; erro.className = 'erro';
   const lista = document.createElement('ul'); lista.id = 'historico-dados'; lista.className = 'historico';
-  painel.append(botoes, form, extra, erro, lista);
+  painel.append(botoes, form, linhaSalvar, salvasEl, extra, erro, lista);
+
+  // Rolagens salvas: ficam só neste navegador.
+  const CHAVE = 'mesa:rolagens';
+  const lerSalvas = () => { try { const v = JSON.parse(ler(CHAVE, '[]')); return Array.isArray(v) ? v.filter((x) => x && typeof x.expr === 'string') : []; } catch { return []; } };
+  let salvas = lerSalvas();
+  const renderSalvas = () => {
+    salvasEl.replaceChildren(...salvas.map((r, i) => {
+      const grupo = document.createElement('span'); grupo.className = 'salva';
+      const b = document.createElement('button'); b.dataset.rolagem = i; b.textContent = r.nome === r.expr ? r.expr : `${r.nome} (${r.expr})`; b.onclick = () => rolar(r.expr);
+      const x = document.createElement('button'); x.dataset.apagar = i; x.textContent = '✕'; x.title = 'Apagar';
+      x.onclick = () => { salvas.splice(i, 1); gravar(CHAVE, JSON.stringify(salvas)); renderSalvas(); };
+      grupo.append(b, x);
+      return grupo;
+    }));
+  };
+  salvar.onclick = () => {
+    erro.textContent = '';
+    const expr = input.value.trim();
+    try { rollDice(expr); } catch (e) { erro.textContent = e.message; return; }
+    const item = { nome: nomeRol.value.trim() || expr, expr };
+    if (!gravar(CHAVE, JSON.stringify([...salvas, item]))) { erro.textContent = 'Este navegador não deixou guardar: não consegui guardar a rolagem.'; return; }
+    salvas.push(item); nomeRol.value = ''; renderSalvas();
+  };
+  renderSalvas();
 
   async function rolar(expr) {
     erro.textContent = '';

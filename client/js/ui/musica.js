@@ -1,3 +1,4 @@
+import { ler, gravar } from '../guardar.js';
 // Música: o mestre transmite o som de uma aba; os jogadores tocam o que chega.
 // Codificação Opus pelo WebCodecs, em pacotes independentes (dá para entrar no meio).
 
@@ -92,7 +93,7 @@ function montarMestre(net, painel, estado, api) {
 function montarOuvinte(net, painel, estado, api) {
   if (net.isDm) return; // o mestre já ouve a aba dele
   const linha = document.createElement('div'); linha.className = 'linha';
-  const vol = document.createElement('input'); vol.type = 'range'; vol.id = 'volume'; vol.min = 0; vol.max = 1; vol.step = 0.05; vol.value = localStorage.getItem('mesa:volume') ?? 1;
+  const vol = document.createElement('input'); vol.type = 'range'; vol.id = 'volume'; vol.min = 0; vol.max = 1; vol.step = 0.05; vol.value = ler('mesa:volume', 1);
   const ouvir = document.createElement('button'); ouvir.id = 'ouvir'; ouvir.textContent = 'Parar de ouvir';
   const liberar = document.createElement('button'); liberar.className = 'primario'; liberar.textContent = 'Clique para ouvir a música'; liberar.hidden = true;
   linha.append('Volume', vol, ouvir);
@@ -121,7 +122,7 @@ function montarOuvinte(net, painel, estado, api) {
     if (data.erro) estado.textContent = 'Erro ao tocar a música.';
   };
 
-  const setVol = () => { api.ganho = Number(vol.value); gain.gain.value = api.ganho; localStorage.setItem('mesa:volume', vol.value); };
+  const setVol = () => { api.ganho = Number(vol.value); gain.gain.value = api.ganho; gravar('mesa:volume', vol.value); };
   vol.oninput = setVol; setVol();
   let mudo = false, tocando = false;
   ouvir.onclick = () => {
