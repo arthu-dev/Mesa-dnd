@@ -58,7 +58,14 @@ export function montarMestre(net, cena) {
     const p = cena.tablePoint(ev);
     if (p) await net.send({ type: 'focus', x: p.x, z: p.z });
   });
-  painel.append(el('div', { className: 'linha' }, olhem));
+  const exemplos = el('button', { id: 'carregar-exemplos', textContent: 'Carregar exemplos', title: 'Cria um mapa de teste com peças prontas (não apaga nada)' });
+  exemplos.onclick = async () => {
+    exemplos.disabled = true;
+    const r = await net.send({ type: 'exemplos.carregar' });
+    exemplos.disabled = false;
+    net.emit('aviso', r.ok ? 'Exemplos carregados. O goblin começa escondido.' : r.error);
+  };
+  painel.append(el('div', { className: 'linha' }, olhem, exemplos));
 
   const ativo = () => net.state.maps.find((m) => m.id === net.state.activeMapId);
   const render = () => {

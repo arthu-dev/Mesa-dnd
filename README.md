@@ -14,5 +14,6 @@ Mesa virtual 3D no navegador para jogar D&D 5e com os amigos: mapas com grade, m
 - **Dados:** botões ou texto como `2d6+3`. O mestre pode rolar em segredo. **Salvar** guarda a fórmula com um nome (ex.: "Ataque") como botão — fica só neste navegador.
 - **Música:** o mestre clica em "Transmitir som", escolhe a aba do YouTube e marca **Compartilhar áudio da aba**. Chrome ou Edge.
 - **PDFs:** "Enviar PDF" escolhendo para quem (todos ou uma pessoa), ou arraste o PDF para a mesa (vai para todos).
+- **Testar rápido:** "Carregar exemplos" no painel do mestre cria um mapa de teste com peças prontas (as mesmas da pasta `exemplos/`, que também dá para arrastar para a mesa).
 - **Olhem aqui:** botão no painel do mestre, depois clique na mesa.
 - **Link vazou?** "Nova chave" no painel do mestre gera outro link dos jogadores.
