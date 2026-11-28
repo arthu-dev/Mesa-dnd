@@ -8,10 +8,11 @@ import { config } from './config.js';
 import { loadRoom, createSaver } from './store.js';
 import { applyAction, newToken, assignColor } from './room.js';
 import { viewFor } from './visibility.js';
+import { loadExamples } from './exemplos.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-export async function startServer({ dataDir = config.dataDir, port = config.port, publicUrl = config.publicUrl, quiet = false } = {}) {
+export async function startServer({ dataDir = config.dataDir, port = config.port, publicUrl = config.publicUrl, quiet = false, exemplosDir } = {}) {
   const room = loadRoom(dataDir);
   const saver = createSaver(dataDir, room);
   const app = express();
@@ -72,7 +73,9 @@ export async function startServer({ dataDir = config.dataDir, port = config.port
     socket.on('acao', (action, ack) => {
       const reply = typeof ack === 'function' ? ack : () => {};
       if (userFromToken(socket.handshake.auth.token) !== user.role) return reply({ ok: false, error: 'link inválido' });
-      const r = applyAction(room, user, action);
+      const r = action?.type === 'exemplos.carregar'
+        ? loadExamples(room, user, dataDir, exemplosDir ?? join(root, 'exemplos'))
+        : applyAction(room, user, action);
       if (!r.ok) return reply(r);
       saver.schedule();
       if (r.focus) io.emit('foco', r.focus);
